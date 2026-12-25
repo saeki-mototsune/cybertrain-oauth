@@ -83,11 +83,13 @@ cybertrain generate oauth NAME --package https://github.com/me/spinel-oauth-NAME
 ## Development
 
 ```sh
-script/generator-test                        # what the generator writes, under Ruby
+spin test                                    # what the generator writes
 script/application-test sign-up --compiled   # a new application with the sign-in, and its tests
 ```
 
 Both use a checkout of CyberTrain in `../CyberTrain`, or in `CYBERTRAIN_ROOT`.
+`spin test` runs `script/generator-test`, which needs only Ruby: the generator
+is not compiled.
 `script/application-test` also takes `confirmable` and `invite-only`, and uses
 the checkouts of spinel-oauth and the providers beside this one
 (`OAUTH_RELEASED=1`: the releases instead).
