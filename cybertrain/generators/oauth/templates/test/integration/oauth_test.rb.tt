@@ -66,6 +66,14 @@ class OauthTest < ActionDispatch::IntegrationTest
     assert_equal users(:two).id, Identity.last.user_id
   end
 
+  test "an account that another request has just linked stays with its user" do
+    first = Identity.link_user(users(:two), "test", "7")
+    again = Identity.link_user(users(:one), "test", "7")
+    assert_equal first.id, again.id
+    assert_equal users(:two).id, again.user_id
+    assert_equal 1, Identity.count
+  end
+
   test "another user's identity cannot be unlinked" do
     identity = Identity.create!(user_id: users(:two).id, provider: "test", uid: "7")
     sign_in_as users(:one)

@@ -20,6 +20,15 @@ class Identity
   def self.of(provider_name, uid)
     Identity.find_by(provider: provider_name, uid: uid)
   end
+
+  # Links an account at a provider to user. The identity it then has, which is
+  # another user's when they linked the account a moment earlier; nil when that
+  # one is gone again.
+  def self.link_user(user, provider_name, uid)
+    Identity.create!(user_id: user.id, provider: provider_name, uid: uid)
+  rescue Cybertrain::DB::UniqueViolation
+    Identity.of(provider_name, uid)
+  end
 @IF sign_up@
 
   # A new user with address, which the person has shown is theirs, and the

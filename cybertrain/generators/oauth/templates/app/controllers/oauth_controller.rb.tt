@@ -89,10 +89,10 @@ class OauthController < ApplicationController
 
   def link_to_current(current, identity, provider, profile)
     label = provider.provider_label
-    if identity.nil?
-      Identity.create!(user_id: current.id, provider: provider.provider_name, uid: profile.profile_uid)
-      flash[:notice] = t("oauth.callback.linked", provider: label)
-    elsif identity.user_id == current.id
+    linked = identity.nil? ? Identity.link_user(current, provider.provider_name, profile.profile_uid) : identity
+    if linked.nil?
+      flash[:alert] = t("oauth.callback.failed")
+    elsif linked.user_id == current.id
       flash[:notice] = t("oauth.callback.linked", provider: label)
     else
       flash[:alert] = t("oauth.callback.linked_elsewhere", provider: label)
