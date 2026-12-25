@@ -19,7 +19,7 @@ env:
 jobs:
   generator:
     runs-on: ubuntu-26.04
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -32,16 +32,17 @@ jobs:
       - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
         with:
           ruby-version: "3.3"
-      - run: script/generator-test
+      - uses: ./.github/actions/setup-spinel
+        with:
+          repository: saeki-mototsune/spinel
+          tag: ${{ env.SPINEL_TAG }}
+          cache-name: fork
+      - run: spin test
         env:
           CYBERTRAIN_ROOT: CyberTrain
 
-  # A new application with the generated sign-in, and its tests. It takes
-  # the repositories of spinel-oauth and the providers, which a workflow here
-  # can read only when they are public, so it does not run while this
-  # repository is private.
+  # A new application with the generated sign-in, and its tests.
   application:
-    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     strategy:
