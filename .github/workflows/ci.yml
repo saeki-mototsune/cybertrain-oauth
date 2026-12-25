@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # CyberTrain changes without this repository: its main is tried weekly.
+  schedule:
+    - cron: "0 18 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # The Spinel release CyberTrain pins.
+  SPINEL_TAG: "2026.12.23.20499"
+
+jobs:
+  generator:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: saeki-mototsune/CyberTrain
+          path: CyberTrain
+          persist-credentials: false
+      - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
+        with:
+          ruby-version: "3.3"
+      - run: script/generator-test
+        env:
+          CYBERTRAIN_ROOT: CyberTrain
+
+  # A new application with the generated sign-in, and its tests. It takes
+  # the repositories of spinel-oauth and the providers, which a workflow here
+  # can read only when they are public, so it does not run while this
+  # repository is private.
+  application:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: sign-up
+            compiled: --compiled
+          - mode: confirmable
+          - mode: invite-only
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: cybertrain-oauth
+          persist-credentials: false
+      - name: The framework and the packages
+        run: |
+          for name in CyberTrain spinel-oauth spinel-oauth-x spinel-oauth-facebook spinel-oauth-line; do
+            git clone -q --depth 1 "https://github.com/saeki-mototsune/$name"
+          done
+      - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
+        with:
+          ruby-version: "3.3"
+      - uses: ./cybertrain-oauth/.github/actions/setup-spinel
+        with:
+          repository: saeki-mototsune/spinel
+          tag: ${{ env.SPINEL_TAG }}
+          cache-name: fork
+      - run: cybertrain-oauth/script/application-test ${{ matrix.mode }} ${{ matrix.compiled }}
