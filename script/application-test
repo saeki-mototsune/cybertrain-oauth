@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# `cybertrain generate oauth` in a new application, and that application's
+# own tests, which cover each case of a sign-in with a provider that
+# connects nowhere.
+#
+#   script/application-test sign-up|confirmable|invite-only [--compiled]
+#
+# CYBERTRAIN_ROOT is a checkout of CyberTrain, ../CyberTrain unless set;
+# spinel-oauth, -x, -facebook and -line are looked for beside this checkout,
+# or with OAUTH_RELEASED=1 taken from the releases spin.toml and the
+# generator name. spin (Spinel) is on PATH, as `cybertrain db migrate`
+# compiles. --compiled also runs the tests compiled and builds the
+# application.
+set -euo pipefail
+
+mode=${1:-}
+case "$mode" in
+  sign-up) flags=() ;;
+  confirmable) flags=(--confirmable) ;;
+  invite-only) flags=(--invite-only) ;;
+  *) echo "usage: script/application-test sign-up|confirmable|invite-only [--compiled]" >&2; exit 2 ;;
+esac
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+framework=$(cd "${CYBERTRAIN_ROOT:-$root/../CyberTrain}" && pwd)
+work=$(mktemp -d)
+echo "application-test: $mode in $work"
+
+cybertrain() { ruby -I"$framework" "$framework/exe/cybertrain" "$@"; }
+
+# quiet NAME CMD...: its output goes to a file, shown when it fails.
+quiet() {
+  local log="$work/$1.log"
+  shift
+  "$@" > "$log" 2>&1 || { tail -n 60 "$log" >&2; echo "application-test: failed: $*" >&2; exit 1; }
+}
+
+cd "$work"
+quiet new cybertrain new shop --path "$framework"
+cd shop
+quiet authentication cybertrain generate authentication ${flags[@]+"${flags[@]}"}
+echo "cybertrain-oauth = { path = \"$root\" }" >> spin.toml
+# The generator leaves a package that is in spin.toml as it is.
+if [ -z "${OAUTH_RELEASED:-}" ]; then
+  for name in spinel-oauth spinel-oauth-x spinel-oauth-facebook spinel-oauth-line; do
+    echo "$name = { path = \"$(cd "$root/../$name" && pwd)\" }" >> spin.toml
+  done
+fi
+quiet oauth cybertrain generate oauth x facebook line
+quiet lock cybertrain spin lock
+quiet migrate cybertrain db migrate
+cybertrain test
+if [ "${2:-}" = --compiled ]; then
+  cybertrain test --compiled
+  quiet build cybertrain build
+fi
+echo "application-test: $mode passed"

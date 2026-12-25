@@ -1,0 +1,12 @@
+#!/bin/sh
+# The generator's tests, under Ruby alone: what `cybertrain generate oauth`
+# writes, edits, leaves alone and refuses.
+#
+#   script/generator-test
+#
+# CYBERTRAIN_ROOT is a checkout of CyberTrain, ../CyberTrain unless set.
+set -eu
+root=$(cd "$(dirname "$0")/.." && pwd)
+framework=$(cd "${CYBERTRAIN_ROOT:-$root/../CyberTrain}" && pwd)
+http=$(ruby "$framework/script/spinel_http_path.rb")
+exec ruby -E UTF-8 -I "$framework" -I "$http" "$root/test/generator/oauth_generator.rb"
