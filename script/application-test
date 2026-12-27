@@ -43,6 +43,9 @@ cd "$work"
 quiet new cybertrain new shop --path "$framework"
 cd shop
 quiet add cybertrain spin add cybertrain-authentication --path "$authentication"
+# Says in the log whose generator writes the sign-in.
+quiet generators cybertrain generate --help
+grep ' cybertrain-authentication ' "$work/generators.log" || true
 quiet authentication cybertrain generate authentication ${flags[@]+"${flags[@]}"}
 echo "cybertrain-oauth = { path = \"$root\" }" >> spin.toml
 # The generator leaves a package that is in spin.toml as it is.

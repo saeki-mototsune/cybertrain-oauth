@@ -12,10 +12,6 @@ on:
 permissions:
   contents: read
 
-env:
-  # The Spinel release CyberTrain pins.
-  SPINEL_TAG: "2026.12.23.20499"
-
 jobs:
   generator:
     runs-on: ubuntu-26.04
@@ -39,9 +35,7 @@ jobs:
           ruby-version: "3.3"
       - uses: ./.github/actions/setup-spinel
         with:
-          repository: saeki-mototsune/spinel
-          tag: ${{ env.SPINEL_TAG }}
-          cache-name: fork
+          cybertrain: CyberTrain
       - run: spin test
         env:
           CYBERTRAIN_ROOT: CyberTrain
@@ -79,7 +73,5 @@ jobs:
           ruby-version: "3.3"
       - uses: ./cybertrain-oauth/.github/actions/setup-spinel
         with:
-          repository: saeki-mototsune/spinel
-          tag: ${{ env.SPINEL_TAG }}
-          cache-name: fork
+          cybertrain: CyberTrain
       - run: cybertrain-oauth/script/application-test ${{ matrix.mode }} ${{ matrix.compiled }}

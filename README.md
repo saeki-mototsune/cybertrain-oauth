@@ -17,10 +17,10 @@ cybertrain db migrate
 The application needs the sign-in with an email address and a password first:
 `cybertrain generate authentication`, of the package
 [cybertrain-authentication](https://github.com/saeki-mototsune/cybertrain-authentication).
-An application that has it already needs only the second package. (CyberTrain
-0.6.1 and older hold that generator themselves.) The command is the one `gem
-install cybertrain` installs, in a release that runs the generators of an
-application's packages (`cybertrain generate --help` then lists `oauth`).
+This package needs CyberTrain 0.7.0 or newer. An application that has that
+sign-in already, such as one where 0.6.1 generated it, needs nothing more for
+it: add only this package. The command is the one `gem install cybertrain`
+installs (`cybertrain generate --help` then lists `oauth`).
 
 This package holds the generator and its templates, and none of it is compiled
 into the application. What is compiled is the flow, in
