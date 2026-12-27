@@ -6,16 +6,21 @@ a spin package: an application that depends on it has `cybertrain generate
 oauth`, which writes the sign-in into the application.
 
 ```sh
+cybertrain spin add cybertrain-authentication --git https://github.com/saeki-mototsune/cybertrain-authentication --ref v0.1.0
+cybertrain generate authentication
 cybertrain spin add cybertrain-oauth --git https://github.com/saeki-mototsune/cybertrain-oauth --ref v0.1.0
 cybertrain generate oauth x facebook line
 cybertrain spin lock
 cybertrain db migrate
 ```
 
-The application needs CyberTrain's own sign-in first (`cybertrain generate
-authentication`). The command is the one `gem install cybertrain` installs, in
-a release that runs the generators of an application's packages
-(`cybertrain generate --help` then lists `oauth`).
+The application needs the sign-in with an email address and a password first:
+`cybertrain generate authentication`, of the package
+[cybertrain-authentication](https://github.com/saeki-mototsune/cybertrain-authentication).
+This package needs CyberTrain 0.7.0 or newer. An application that has that
+sign-in already, such as one where 0.6.1 generated it, needs nothing more for
+it: add only this package. The command is the one `gem install cybertrain`
+installs (`cybertrain generate --help` then lists `oauth`).
 
 This package holds the generator and its templates, and none of it is compiled
 into the application. What is compiled is the flow, in
@@ -87,7 +92,9 @@ spin test                                    # what the generator writes
 script/application-test sign-up --compiled   # a new application with the sign-in, and its tests
 ```
 
-Both use a checkout of CyberTrain in `../CyberTrain`, or in `CYBERTRAIN_ROOT`.
+Both use a checkout of CyberTrain in `../CyberTrain`, or in `CYBERTRAIN_ROOT`,
+and one of cybertrain-authentication in `../cybertrain-authentication`, or in
+`CYBERTRAIN_AUTHENTICATION_ROOT`.
 `spin test` runs `script/generator-test`, which needs only Ruby: the generator
 is not compiled.
 `script/application-test` also takes `confirmable` and `invite-only`, and uses

@@ -12,10 +12,6 @@ on:
 permissions:
   contents: read
 
-env:
-  # The Spinel release CyberTrain pins.
-  SPINEL_TAG: "2026.12.23.20499"
-
 jobs:
   generator:
     runs-on: ubuntu-26.04
@@ -29,17 +25,21 @@ jobs:
           repository: saeki-mototsune/CyberTrain
           path: CyberTrain
           persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: saeki-mototsune/cybertrain-authentication
+          path: cybertrain-authentication
+          persist-credentials: false
       - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
         with:
           ruby-version: "3.3"
       - uses: ./.github/actions/setup-spinel
         with:
-          repository: saeki-mototsune/spinel
-          tag: ${{ env.SPINEL_TAG }}
-          cache-name: fork
+          cybertrain: CyberTrain
       - run: spin test
         env:
           CYBERTRAIN_ROOT: CyberTrain
+          CYBERTRAIN_AUTHENTICATION_ROOT: cybertrain-authentication
 
   # A new application with the generated sign-in, and its tests.
   application:
@@ -58,6 +58,11 @@ jobs:
         with:
           path: cybertrain-oauth
           persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: saeki-mototsune/cybertrain-authentication
+          path: cybertrain-authentication
+          persist-credentials: false
       - name: The framework and the packages
         run: |
           for name in CyberTrain spinel-oauth spinel-oauth-x spinel-oauth-facebook spinel-oauth-line; do
@@ -68,7 +73,5 @@ jobs:
           ruby-version: "3.3"
       - uses: ./cybertrain-oauth/.github/actions/setup-spinel
         with:
-          repository: saeki-mototsune/spinel
-          tag: ${{ env.SPINEL_TAG }}
-          cache-name: fork
+          cybertrain: CyberTrain
       - run: cybertrain-oauth/script/application-test ${{ matrix.mode }} ${{ matrix.compiled }}

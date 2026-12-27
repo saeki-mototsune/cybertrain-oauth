@@ -5,16 +5,20 @@ require "open3"
 require "rbconfig"
 require "stringio"
 require "cybertrain/cli"
+require "cybertrain/generators/authentication_generator"
 require_relative "../../cybertrain/generators/oauth_generator"
 
 # `cybertrain generate oauth`: what it writes, edits, leaves alone and
 # refuses. That the result compiles and works is script/application-test's to
-# show. script/generator-test runs it, with a checkout of CyberTrain on the
-# load path.
+# show. script/generator-test runs it, with checkouts of CyberTrain and of
+# cybertrain-authentication on the load path.
 
 PACKAGE = File.expand_path("../..", __dir__)
 # The checkout -I names.
 FRAMEWORK = File.expand_path("../..", $LOADED_FEATURES.find { |path| path.end_with?("/cybertrain/cli.rb") })
+AUTHENTICATION = File.expand_path("../../..", $LOADED_FEATURES.find do |path|
+  path.end_with?("/cybertrain/generators/authentication_generator.rb")
+end)
 
 FILES = {
   "spin.toml" => "[package]\nname = \"shop\"\n\n[dependencies]\ncybertrain = { path = \"..\" }\n",
@@ -195,6 +199,7 @@ test "what it refuses" do
     assert_includes app.refusal("a", "b", "--package", "https://a.example/b@v1"), "usage:"
     app.delete("app/controllers/concerns/authentication.rb")
     assert_includes app.refusal("x"), "generate authentication"
+    assert_includes app.refusal("x"), "cybertrain-authentication"
   end
 end
 
@@ -204,7 +209,7 @@ test "it finds every place in what new and generate authentication write" do
       out = Dir.chdir(dir) do
         capture do
           Cybertrain::CLI::NewApp.create("shop", "{ path = \"../cybertrain\" }")
-          Cybertrain::CLI::Authentication.generate("shop", invite_only, confirmable)
+          Cybertrain::Generators::Authentication.generate("shop", invite_only, confirmable)
         end
         capture { Cybertrain::Generators::OauthGenerator.new(File.join(dir, "shop"), ["x"]).generate }
       end
@@ -229,7 +234,8 @@ test "the command has it in an application that depends on this package" do
     assert_equal 1, code
     assert_includes out, "error: no generator oauth"
 
-    File.write(File.join(app, "spin.toml"), "cybertrain-oauth = { path = #{PACKAGE.inspect} }\n", mode: "a")
+    File.write(File.join(app, "spin.toml"), "cybertrain-oauth = { path = #{PACKAGE.inspect} }\n" \
+                                            "cybertrain-authentication = { path = #{AUTHENTICATION.inspect} }\n", mode: "a")
     out, code = command.call("generate", "--help")
     assert_equal 0, code
     assert_match(/^  oauth +cybertrain-oauth \d/, out)

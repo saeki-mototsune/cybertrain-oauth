@@ -1,20 +1,37 @@
 name: Set up Spinel
-description: Build a Spinel release from source (cached) and put spin and spinel on PATH.
+description: Build the Spinel release CyberTrain pins from source (cached) and put spin and spinel on PATH.
 
 inputs:
-  repository:
-    description: GitHub repository to build, as owner/name.
-    required: true
-  tag:
-    description: Release tag to build.
-    required: true
-  cache-name:
-    description: Names the cache and the install directory under ~/.spinel-builds.
+  cybertrain:
+    description: The checkout of CyberTrain whose cybertrain/version.rb names the release and its repository.
     required: true
 
 runs:
   using: composite
   steps:
+    # Spinel's openssl package links `-lssl -lcrypto` with no search path, and
+    # Homebrew's OpenSSL is keg-only: the compiler finds it through these.
+    - name: Point the compiler at Homebrew's OpenSSL (macOS)
+      if: runner.os == 'macOS'
+      shell: bash
+      run: |
+        prefix="$(brew --prefix openssl@3)"
+        echo "LIBRARY_PATH=$prefix/lib" >> "$GITHUB_ENV"
+        echo "CPATH=$prefix/include" >> "$GITHUB_ENV"
+
+    - name: Read the release CyberTrain pins
+      id: pin
+      shell: bash
+      env:
+        VERSION_FILE: ${{ inputs.cybertrain }}/cybertrain/version.rb
+      run: |
+        tag=$(sed -n 's/^ *SPINEL_TAG = "\([^"]*\)".*/\1/p' "$VERSION_FILE" | head -n 1)
+        repository=$(sed -n 's|^ *SPINEL_REPOSITORY = "\([^"]*\)".*|\1|p' "$VERSION_FILE" | head -n 1)
+        test -n "$tag" || { echo "no SPINEL_TAG in $VERSION_FILE"; exit 1; }
+        test -n "$repository" || { echo "no SPINEL_REPOSITORY in $VERSION_FILE"; exit 1; }
+        echo "tag=$tag" >> "$GITHUB_OUTPUT"
+        echo "repository=$repository" >> "$GITHUB_OUTPUT"
+
     # ImageOS and ImageVersion are variables of the runner process, not of
     # the expression context.
     - name: Name the runner image
@@ -26,22 +43,22 @@ runs:
       id: cache
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
-        path: ~/.spinel-builds/${{ inputs.cache-name }}/${{ inputs.tag }}
-        key: spinel-${{ inputs.cache-name }}-${{ inputs.tag }}-${{ runner.os }}-${{ steps.image.outputs.id }}-${{ runner.arch }}-v1
+        path: ~/.spinel-builds/${{ steps.pin.outputs.tag }}
+        key: spinel-${{ steps.pin.outputs.tag }}-${{ runner.os }}-${{ steps.image.outputs.id }}-${{ runner.arch }}-v1
 
     - name: Build Spinel
       if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
       env:
-        SPINEL_REPOSITORY: ${{ inputs.repository }}
-        SPINEL_TAG: ${{ inputs.tag }}
-        SPINEL_PREFIX: ~/.spinel-builds/${{ inputs.cache-name }}/${{ inputs.tag }}
+        SPINEL_REPOSITORY: ${{ steps.pin.outputs.repository }}
+        SPINEL_TAG: ${{ steps.pin.outputs.tag }}
+        SPINEL_PREFIX: ~/.spinel-builds/${{ steps.pin.outputs.tag }}
       run: |
         src="$RUNNER_TEMP/spinel-src"
-        git clone -q --depth 1 --branch "$SPINEL_TAG" "https://github.com/$SPINEL_REPOSITORY" "$src"
+        git clone -q --depth 1 --branch "$SPINEL_TAG" "$SPINEL_REPOSITORY" "$src"
         cd "$src"
         make deps
-        make -j"$(nproc)"
+        make -j"$(nproc 2>/dev/null || sysctl -n hw.ncpu)"
         make install PREFIX="${SPINEL_PREFIX/#\~/$HOME}"
 
     # Saved right after the build, so a failure later in the job does not
@@ -50,10 +67,10 @@ runs:
       if: steps.cache.outputs.cache-hit != 'true'
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
-        path: ~/.spinel-builds/${{ inputs.cache-name }}/${{ inputs.tag }}
+        path: ~/.spinel-builds/${{ steps.pin.outputs.tag }}
         key: ${{ steps.cache.outputs.cache-primary-key }}
 
     - name: Put spin and spinel on PATH
       shell: bash
       run: |
-        echo "$HOME/.spinel-builds/${{ inputs.cache-name }}/${{ inputs.tag }}/bin" >> "$GITHUB_PATH"
+        echo "$HOME/.spinel-builds/${{ steps.pin.outputs.tag }}/bin" >> "$GITHUB_PATH"
