@@ -24,7 +24,8 @@ class Cybertrain::Generators::OauthGenerator < Cybertrain::Generators::Base
 
     PROVIDER is x, facebook or line. Another provider's package is named
     spinel-oauth-NAME and defines SpinelOauth::<Name>Provider.
-    Run `cybertrain generate authentication` first.
+    Run `cybertrain generate authentication`, of the package
+    cybertrain-authentication, first.
   TEXT
 
   # A spin package: where it is, and the release this generator writes for.
@@ -109,7 +110,8 @@ class Cybertrain::Generators::OauthGenerator < Cybertrain::Generators::Base
     refuse "config/routes.rb not found: run this inside a cybertrain app" unless exist?("config/routes.rb")
     needed = %w[app/models/user.rb app/controllers/concerns/authentication.rb app/controllers/passwords_controller.rb]
     needed.each do |path|
-      refuse "#{path} not found: run `cybertrain generate authentication` first" unless exist?(path)
+      refuse "#{path} not found: run `cybertrain generate authentication` " \
+             "(the package cybertrain-authentication) first" unless exist?(path)
     end
   end
 

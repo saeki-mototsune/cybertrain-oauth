@@ -5,7 +5,10 @@
 #
 #   script/application-test sign-up|confirmable|invite-only [--compiled]
 #
-# CYBERTRAIN_ROOT is a checkout of CyberTrain, ../CyberTrain unless set;
+# CYBERTRAIN_ROOT is a checkout of CyberTrain, ../CyberTrain unless set, and
+# CYBERTRAIN_AUTHENTICATION_ROOT one of cybertrain-authentication, whose
+# generator writes the sign-in by email, ../cybertrain-authentication unless
+# set;
 # spinel-oauth, -x, -facebook and -line are looked for beside this checkout,
 # or with OAUTH_RELEASED=1 taken from the releases spin.toml and the
 # generator name. spin (Spinel) is on PATH, as `cybertrain db migrate`
@@ -23,6 +26,7 @@ esac
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 framework=$(cd "${CYBERTRAIN_ROOT:-$root/../CyberTrain}" && pwd)
+authentication=$(cd "${CYBERTRAIN_AUTHENTICATION_ROOT:-$root/../cybertrain-authentication}" && pwd)
 work=$(mktemp -d)
 echo "application-test: $mode in $work"
 
@@ -38,6 +42,7 @@ quiet() {
 cd "$work"
 quiet new cybertrain new shop --path "$framework"
 cd shop
+quiet add cybertrain spin add cybertrain-authentication --path "$authentication"
 quiet authentication cybertrain generate authentication ${flags[@]+"${flags[@]}"}
 echo "cybertrain-oauth = { path = \"$root\" }" >> spin.toml
 # The generator leaves a package that is in spin.toml as it is.

@@ -4,7 +4,9 @@
 #
 #   script/generator-test       (or: spin test)
 #
-# CYBERTRAIN_ROOT is a checkout of CyberTrain, ../CyberTrain unless set.
+# CYBERTRAIN_ROOT is a checkout of CyberTrain, ../CyberTrain unless set;
+# CYBERTRAIN_AUTHENTICATION_ROOT one of cybertrain-authentication,
+# ../cybertrain-authentication unless set.
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 framework=${CYBERTRAIN_ROOT:-$root/../CyberTrain}
@@ -13,5 +15,11 @@ if [ ! -f "$framework/script/spinel_http_path.rb" ]; then
   exit 2
 fi
 framework=$(cd "$framework" && pwd)
+authentication=${CYBERTRAIN_AUTHENTICATION_ROOT:-$root/../cybertrain-authentication}
+if [ ! -f "$authentication/cybertrain/generators/authentication_generator.rb" ]; then
+  echo "generator-test: no checkout of cybertrain-authentication in $authentication: set CYBERTRAIN_AUTHENTICATION_ROOT to one" >&2
+  exit 2
+fi
+authentication=$(cd "$authentication" && pwd)
 http=$(ruby "$framework/script/spinel_http_path.rb")
-exec ruby -E UTF-8 -I "$framework" -I "$http" "$root/test/generator/oauth_generator.rb"
+exec ruby -E UTF-8 -I "$framework" -I "$authentication" -I "$http" "$root/test/generator/oauth_generator.rb"
