@@ -31,7 +31,9 @@ class OauthController < ApplicationController
       client = SpinelOauth::Client.new(provider, OauthProviders.transport)
       attempt = client.start_attempt(owner_id, Time.current.to_i)
       session[:oauth_attempt] = attempt.attempt_text
-      redirect_to client.authorize_url_for(attempt, base + oauth_callback_path(provider.provider_name)), status: :see_other
+      # The provider's own page: another host, on purpose.
+      redirect_to client.authorize_url_for(attempt, base + oauth_callback_path(provider.provider_name)),
+                  status: :see_other, allow_other_host: true
     end
   end
 
