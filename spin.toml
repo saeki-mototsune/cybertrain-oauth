@@ -1,6 +1,6 @@
 [package]
 name = "cybertrain-oauth"
-version = "0.1.0"
+version = "0.1.1"
 
 [dependencies]
 spinel-oauth = { git = "https://github.com/saeki-mototsune/spinel-oauth", ref = "v0.1.0" }

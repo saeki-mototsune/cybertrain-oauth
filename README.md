@@ -6,9 +6,9 @@ a spin package: an application that depends on it has `cybertrain generate
 oauth`, which writes the sign-in into the application.
 
 ```sh
-cybertrain spin add cybertrain-authentication --git https://github.com/saeki-mototsune/cybertrain-authentication --ref v0.1.0
+cybertrain spin add cybertrain-authentication --git https://github.com/saeki-mototsune/cybertrain-authentication --ref v0.1.2
 cybertrain generate authentication
-cybertrain spin add cybertrain-oauth --git https://github.com/saeki-mototsune/cybertrain-oauth --ref v0.1.0
+cybertrain spin add cybertrain-oauth --git https://github.com/saeki-mototsune/cybertrain-oauth --ref v0.1.1
 cybertrain generate oauth x facebook line
 cybertrain spin lock
 cybertrain db migrate
